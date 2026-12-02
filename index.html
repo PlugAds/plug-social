@@ -3535,7 +3535,8 @@ function organicoPago(t, p) {
   const total = t.alcance_organico + t.alcance_pago;
   const pct = v => total ? v / total * 100 : 0;
   const txt = v => pct(v).toFixed(1).replace('.', ',') + '%';
-  return `<div class="rel-sub">Alcance da página: pago x orgânico</div><div>
+  const porViews = !!t.alcance_por_visualizacao;
+  return `<div class="rel-sub">${porViews ? 'Visualizações' : 'Alcance'} da página: pago x orgânico</div><div>
     <div class="rel-kpis" style="grid-template-columns:repeat(2,1fr)">
       ${kpi('Pago', t.alcance_pago, fmtInt, p.alcance_pago)}${kpi('Orgânico', t.alcance_organico, fmtInt, p.alcance_organico)}
     </div>
@@ -3543,7 +3544,7 @@ function organicoPago(t, p) {
       <div style="width:${pct(t.alcance_pago)}%;background:#f87171"></div><div style="width:${pct(t.alcance_organico)}%;background:#1877f2"></div>
     </div>
     <div style="font-size:11px;margin-top:6px"><span class="rel-legenda-cor" style="background:#f87171;margin-left:0"></span>Pago ${txt(t.alcance_pago)} <span class="rel-legenda-cor" style="background:#1877f2"></span>Orgânico ${txt(t.alcance_organico)}</div>
-    <div style="font-size:11px;color:var(--text3);margin-top:4px">Soma do alcance de cada dia do período.</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">${porViews ? 'Visualizações de conteúdo da página no período.' : 'Soma do alcance de cada dia do período.'}</div>
   </div>`;
 }
 
