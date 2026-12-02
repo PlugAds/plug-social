@@ -2293,7 +2293,7 @@ function renderPubTable() {
     return `
     <div class="pub-row">
       <div class="pub-client-info">
-        <div style="width:44px;height:44px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${p.midia_removida?'<span title="Mídia apagada do armazenamento">🗑</span>':p.midia_url?`<img src="${p.midia_url}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:'📄'}</div>
+        <div style="width:44px;height:44px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${p.midia_removida?'<span title="Mídia apagada do armazenamento">🗑</span>':p.midia_url?(/\.(mp4|mov|avi|m4v)(\?|$)/i.test(p.midia_url)||p.tipo==='reels'?'<span title="Vídeo">🎬</span>':`<img src="${p.midia_url}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`):'📄'}</div>
         <div>
           <div class="pub-name">${p.cliente_nome||''}</div>
           <div class="pub-caption">${p.legenda||'(sem legenda)'}</div>
