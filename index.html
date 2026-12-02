@@ -1264,6 +1264,8 @@ async function verificarSessao() {
             <select class="pub-filter-input" id="filter-cliente-pub" onchange="renderPubTable()" style="min-width:140px">
               <option value="">Todos os clientes</option>
             </select>
+            <button class="btn btn-ghost btn-sm" id="btn-atualizar-pub" onclick="atualizarPublicacoes(true)" title="Busca de novo os posts no servidor">↻ Atualizar</button>
+            <span id="pub-atualizado" style="font-size:11px;color:var(--text3)"></span>
           </div>
           <div class="pub-table">
             <div class="pub-table-header">
@@ -1629,6 +1631,7 @@ function showPanel(id, btn, daHistoria) {
   alternarMenu(false);
   // Cada tela tem seu endereço (#publicacoes): o botão voltar do navegador passa entre as telas e recarregar mantém a tela
   if (id === 'inbox') inboxAoAbrir();
+  if (id === 'publicacoes') atualizarPublicacoes(false);
   if (!daHistoria && location.hash !== '#' + id) {
     try { history.pushState({ painel: id }, '', '#' + id); } catch (e) {}
   }
@@ -2470,6 +2473,53 @@ function agoraBrasil() {
 
 // Busca de novo os posts depois que o servidor teve tempo de publicar e continua
 // conferindo enquanto houver post vencido esperando ou em publicação (vídeos levam até ~2 min)
+// ── ATUALIZAÇÃO AUTOMÁTICA DAS PUBLICAÇÕES ──
+// A tela não tinha como saber que o servidor mudou um post (publicado, erro...), então ficava velha até recarregar a página.
+// Agora ela busca de novo a cada minuto enquanto a aba está visível, ao abrir Publicações, ao voltar para a aba e no botão Atualizar.
+const INTERVALO_ATUALIZAR_MS = 60000;
+let _atualizandoPosts = false;
+
+async function atualizarPublicacoes(manual) {
+  if (_atualizandoPosts || _salvando) return;
+  _atualizandoPosts = true;
+  const btn = document.getElementById('btn-atualizar-pub');
+  if (btn) { btn.disabled = true; btn.textContent = '↻ Atualizando…'; }
+  try {
+    const [rp, rr] = await Promise.all([
+      supa.from('posts').select('*').order('criado_em', { ascending: false }),
+      supa.from('rascunhos').select('*').order('criado_em', { ascending: false })
+    ]);
+    // Se a busca falhar (internet, sessão vencida), mantém o que já está na tela em vez de esvaziar a lista
+    if (rp.error || rr.error || !rp.data || !rr.data || (!rp.data.length && allPosts.length)) {
+      if (manual) showToast('❌ Não foi possível atualizar agora. Tente de novo.');
+      return;
+    }
+    allPosts = rp.data;
+    allRascunhos = rr.data;
+    renderPubTable();
+    renderDashboard();
+    renderCalendar();
+    const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const el = document.getElementById('pub-atualizado');
+    if (el) el.textContent = 'Atualizado às ' + hora;
+    if (manual) showToast('✅ Lista atualizada');
+  } catch (e) {
+    if (manual) showToast('❌ Não foi possível atualizar agora.');
+  } finally {
+    _atualizandoPosts = false;
+    if (btn) { btn.disabled = false; btn.textContent = '↻ Atualizar'; }
+  }
+}
+
+function atualizarSeNecessario() {
+  if (document.visibilityState !== 'visible') return;
+  const painel = document.querySelector('.panel.active');
+  const id = painel ? painel.id.replace('panel-', '') : '';
+  if (['dashboard', 'publicacoes', 'calendario'].includes(id)) atualizarPublicacoes(false);
+}
+setInterval(atualizarSeNecessario, INTERVALO_ATUALIZAR_MS);
+document.addEventListener('visibilitychange', atualizarSeNecessario);
+
 let _recarregando = null;
 function recarregarPostsEm(segundos, tentativa = 1) {
   clearTimeout(_recarregando);
