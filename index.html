@@ -1014,6 +1014,18 @@ async function verificarSessao() {
   .rel-post img { width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--surface2); }
   .rel-post div { padding:8px; }
   .rel-legenda-cor { display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle; }
+  .rel-modulo { margin-bottom:6px; }
+  .rel-modulo-ctl { display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);margin:10px 0 6px;cursor:pointer;user-select:none; }
+  .rel-modulo-ctl input { width:15px;height:15px;accent-color:#16a34a;cursor:pointer; }
+  .rel-modulo-ctl em { margin-left:auto;font-style:normal;opacity:.7; }
+  .rel-modulo-aviso { display:none;border:2px dashed var(--border);border-radius:10px;padding:16px;text-align:center;font-size:12px;color:var(--text3); }
+  .rel-modulo.oculto > :not(.rel-modulo-ctl):not(.rel-modulo-aviso) { display:none !important; }
+  .rel-modulo.oculto > .rel-modulo-aviso { display:block; }
+  @media print { .rel-modulo.oculto { display:none !important; } }
+  #alerta-erros:not(:empty) { margin-bottom:18px; }
+  .alerta-erros { background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--text); }
+  .alerta-erros-item { display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px; }
+  .alerta-erros-item span { flex:1;min-width:220px; }
   .rel-aviso { font-size:12px;color:#b45309;background:rgba(217,119,6,.08);border-radius:8px;padding:10px 12px; }
   @media print {
     body { overflow:visible !important;display:block !important;background:#fff !important; }
@@ -1055,7 +1067,7 @@ async function verificarSessao() {
     <div class="nav-section">Conteúdo</div>
     <button class="nav-item" onclick="showPanel('agendar',this)"><span class="nav-icon">＋</span> Agendar Post</button>
     <button class="nav-item" onclick="showPanel('calendario',this)"><span class="nav-icon">▦</span> Calendário</button>
-    <button class="nav-item" onclick="showPanel('publicacoes',this)"><span class="nav-icon">≡</span> Publicações</button>
+    <button class="nav-item" onclick="showPanel('publicacoes',this)"><span class="nav-icon">≡</span> Publicações <span class="nav-badge" id="badge-erros" style="display:none;background:#ef4444" title="Publicações com erro"></span></button>
     <div class="nav-section">Operação</div>
     <button class="nav-item" onclick="showPanel('inbox',this)"><span class="nav-icon">◎</span> Inbox / SAC</button>
     <button class="nav-item" onclick="showPanel('relatorios',this);renderRelatorios()"><span class="nav-icon">◫</span> Relatórios</button>
@@ -1086,6 +1098,7 @@ async function verificarSessao() {
   </div>
 
   <div class="content">
+    <div id="alerta-erros" class="rel-noprint"></div>
 
     <!-- DASHBOARD -->
     <div class="panel active" id="panel-dashboard">
@@ -2246,6 +2259,7 @@ function filterPub(status, el) {
 }
 
 function renderPubTable() {
+  renderAvisoErros();
   const texto = (document.getElementById('filter-texto')?.value||'').toLowerCase();
   const rede = document.getElementById('filter-rede')?.value||'';
   const cliente = document.getElementById('filter-cliente-pub')?.value||'';
@@ -2512,10 +2526,103 @@ async function atualizarPublicacoes(manual) {
 }
 
 function atualizarSeNecessario() {
-  if (document.visibilityState !== 'visible') return;
   const painel = document.querySelector('.panel.active');
   const id = painel ? painel.id.replace('panel-', '') : '';
-  if (['dashboard', 'publicacoes', 'calendario'].includes(id)) atualizarPublicacoes(false);
+  if (document.visibilityState === 'visible' && ['dashboard', 'publicacoes', 'calendario'].includes(id)) atualizarPublicacoes(false);
+  else verificarErrosNovos(); // nas outras telas (ou com a aba escondida) só confere se algum post deu erro
+}
+
+// ── AVISO DE ERRO DE PUBLICAÇÃO ──
+// Faixa vermelha em todas as telas, contador no menu e notificação do navegador, dizendo cliente, rede e motivo.
+const ERROS_DIAS = 7;
+const NOME_REDE = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn' };
+
+function redesComErro(p) {
+  const r = p.resultados_pub || {};
+  const falhas = Object.entries(r).filter(([k, v]) => NOME_REDE[k] && v && v.ok === false).map(([k, v]) => ({ rede: NOME_REDE[k], erro: v.erro || 'erro' }));
+  if (!falhas.length && p.status === 'erro') falhas.push({ rede: 'Publicação', erro: typeof r.erro === 'string' ? r.erro : 'Não foi possível publicar' });
+  return falhas;
+}
+const chaveErro = p => [p.id, p.data_pub, p.hora_pub, redesComErro(p).map(f => f.rede).join(',')].join(':');
+function lerLista(nome) { try { return new Set(JSON.parse(localStorage.getItem(nome) || '[]')); } catch (e) { return new Set(); } }
+function salvarLista(nome, itens) { try { localStorage.setItem(nome, JSON.stringify([...itens].slice(-300))); } catch (e) {} }
+
+function errosNaoVistos() {
+  const limite = new Date(Date.now() - ERROS_DIAS * 86400000).toISOString().slice(0, 10);
+  const vistos = lerLista('erros_pub_vistos');
+  return allPosts.filter(p => (p.status === 'erro' || p.status === 'publicado') && (p.data_pub || '') >= limite &&
+    redesComErro(p).length && !vistos.has(chaveErro(p)));
+}
+
+function renderAvisoErros() {
+  const caixa = document.getElementById('alerta-erros');
+  const badge = document.getElementById('badge-erros');
+  if (!caixa) return;
+  const erros = errosNaoVistos();
+  if (badge) { badge.textContent = erros.length; badge.style.display = erros.length ? '' : 'none'; }
+  if (!erros.length) { caixa.innerHTML = ''; return; }
+  const podeAtivar = 'Notification' in window && Notification.permission === 'default';
+  caixa.innerHTML = `<div class="alerta-erros">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <strong style="flex:1;color:#b91c1c">⚠️ ${erros.length} publicação(ões) com erro</strong>
+      ${podeAtivar ? '<button class="btn btn-ghost btn-sm" onclick="ativarNotificacoesErro()">🔔 Avisar neste computador</button>' : ''}
+      <button class="btn btn-ghost btn-sm" onclick="marcarErrosVistos()">Marcar como visto</button>
+    </div>
+    ${erros.slice(0, 5).map(p => `<div class="alerta-erros-item">
+      <span><strong>${escHtml(p.cliente_nome)}</strong> · ${escHtml(p.data_pub)} ${escHtml(String(p.hora_pub || '').slice(0, 5))}<br>
+        ${redesComErro(p).map(f => `<strong>${f.rede}:</strong> ${escHtml(f.erro)}`).join('<br>')}</span>
+      <button class="btn btn-ghost btn-sm" onclick="verPublicacaoComErro('${p.status === 'erro' ? 'erro' : 'publicado'}')">Ver publicação</button>
+    </div>`).join('')}
+    ${erros.length > 5 ? `<div style="font-size:12px;margin-top:8px">… e mais ${erros.length - 5}.</div>` : ''}
+  </div>`;
+  notificarErros(erros);
+}
+
+function notificarErros(erros) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const avisados = lerLista('erros_pub_avisados');
+  erros.filter(p => !avisados.has(chaveErro(p))).forEach(p => {
+    avisados.add(chaveErro(p));
+    const titulo = 'Plug Social: publicação com erro';
+    const opcoes = { body: `${p.cliente_nome} — ${redesComErro(p).map(f => f.rede).join(', ')}`, icon: 'icone-192.png', tag: chaveErro(p) };
+    // No computador funciona direto; no celular o navegador exige passar pelo service worker
+    Promise.resolve(navigator.serviceWorker?.getRegistration())
+      .then(reg => reg ? reg.showNotification(titulo, opcoes) : new Notification(titulo, opcoes))
+      .catch(() => {});
+  });
+  salvarLista('erros_pub_avisados', avisados);
+}
+
+async function ativarNotificacoesErro() {
+  const permissao = await Notification.requestPermission();
+  showToast(permissao === 'granted' ? '🔔 Avisos de erro ativados neste computador.' : 'Notificações bloqueadas no navegador.');
+  renderAvisoErros();
+}
+
+function marcarErrosVistos() {
+  const vistos = lerLista('erros_pub_vistos');
+  errosNaoVistos().forEach(p => vistos.add(chaveErro(p)));
+  salvarLista('erros_pub_vistos', vistos);
+  renderAvisoErros();
+}
+
+function verPublicacaoComErro(status) {
+  showPanel('publicacoes', document.querySelector('.nav-item[onclick*="publicacoes"]'));
+  const item = document.querySelector(`.pub-submenu-item[onclick*="'${status}'"]`);
+  if (item) filterPub(status, item);
+}
+
+// Consulta leve (só os posts recentes, sem legenda nem mídia) para avisar de erro mesmo fora da tela de Publicações
+async function verificarErrosNovos() {
+  if (!allClientes.length) return;
+  const limite = new Date(Date.now() - ERROS_DIAS * 86400000).toISOString().slice(0, 10);
+  try {
+    const { data, error } = await supa.from('posts').select('id,cliente_nome,status,redes,resultados_pub,data_pub,hora_pub').gte('data_pub', limite);
+    if (error || !data || !data.length) return;
+    const novos = new Map(data.map(p => [p.id, p]));
+    allPosts = allPosts.map(p => novos.has(p.id) ? { ...p, ...novos.get(p.id) } : p);
+    renderAvisoErros();
+  } catch (e) {}
 }
 setInterval(atualizarSeNecessario, INTERVALO_ATUALIZAR_MS);
 document.addEventListener('visibilitychange', atualizarSeNecessario);
@@ -3133,6 +3240,7 @@ async function gerarRelatorio() {
     const r = await relChamar(body);
     _ultimoRelatorio = r;
     document.getElementById('rel-resultado').innerHTML = desenharRelatorio(r);
+    prepararModulos(r.cliente);
     document.getElementById('rel-btn-pdf').style.display = '';
   } catch (e) {
     showToast('❌ ' + e.message);
@@ -3186,6 +3294,10 @@ async function baixarPdfRelatorio() {
     palco.innerHTML = origem.innerHTML;
     document.body.appendChild(palco);
     palco.querySelectorAll('.rel-noprint, .rel-topo-marca').forEach(el => el.remove());
+    // Módulos desligados saem do PDF sem deixar aviso; grupo ou seção que ficar sem conteúdo sai junto
+    palco.querySelectorAll('.rel-modulo.oculto').forEach(el => el.remove());
+    palco.querySelectorAll('.rel-grupo').forEach(g => { if (!g.querySelector('.rel-modulo')) g.remove(); });
+    palco.querySelectorAll('.rel-secao').forEach(sec => { if (![...sec.children].some(c => c.tagName !== 'H3')) sec.remove(); });
     // A análise vira texto comum (caixa de texto não sai bem na imagem); sem texto, a seção sai do PDF
     const analise = origem.querySelector('.rel-analise textarea')?.value.trim() || '';
     palco.querySelectorAll('.rel-analise').forEach(sec => {
@@ -3409,6 +3521,79 @@ function secaoFacebook(fb, ant) {
     </div>
     ${serie.length ? `<div class="rel-sub">Engajamento por dia</div>${barras(serie.map((v, i) => ({ rotulo: i % Math.ceil(serie.length / 10) === 0 ? v.dia.slice(8) + '/' + v.dia.slice(5, 7) : '', valor: v.valor })), '#1877f2')}` : ''}
     ${melhoresMomentos(fb.posts, '#1877f2')}${postsDestaque(fb.posts?.destaques, 'interações')}</div>`;
+}
+
+// ── MÓDULOS DO RELATÓRIO ("Módulo visível") ──
+// Cada bloco do relatório ganha uma chave para ligar/desligar. Desligado, não vai para o PDF.
+// A escolha fica salva neste computador, por cliente, e volta no próximo relatório dele.
+function lerModulosOcultos(cliente) {
+  try { return new Set(JSON.parse(localStorage.getItem('rel_ocultos_' + cliente) || '[]')); } catch (e) { return new Set(); }
+}
+function salvarModulosOcultos(cliente, ocultos) {
+  try { localStorage.setItem('rel_ocultos_' + cliente, JSON.stringify([...ocultos])); } catch (e) {}
+}
+
+function criarModulo(el, chave, titulo, cliente) {
+  const ocultos = lerModulosOcultos(cliente);
+  el.classList.add('rel-modulo');
+  el.classList.toggle('oculto', ocultos.has(chave));
+  const controle = document.createElement('label');
+  controle.className = 'rel-noprint rel-modulo-ctl';
+  controle.innerHTML = '<input type="checkbox"> <span>Módulo visível</span> <em></em>';
+  controle.querySelector('em').textContent = titulo;
+  const caixa = controle.querySelector('input');
+  caixa.checked = !ocultos.has(chave);
+  caixa.addEventListener('change', () => {
+    const atuais = lerModulosOcultos(cliente);
+    if (caixa.checked) atuais.delete(chave); else atuais.add(chave);
+    salvarModulosOcultos(cliente, atuais);
+    el.classList.toggle('oculto', !caixa.checked);
+  });
+  const aviso = document.createElement('div');
+  aviso.className = 'rel-noprint rel-modulo-aviso';
+  aviso.textContent = 'Este módulo não está visível e não aparece no PDF.';
+  el.prepend(controle, aviso);
+}
+
+// Divide cada seção do relatório em blocos: indicadores, cada subtítulo com seu conteúdo e cada gráfico lado a lado
+function prepararModulos(cliente) {
+  const raiz = document.querySelector('#rel-resultado .rel-papel > tbody > tr > td');
+  if (!raiz) return;
+  raiz.querySelectorAll(':scope > .rel-secao').forEach(sec => {
+    const h3 = sec.querySelector(':scope > h3');
+    const secao = h3 ? h3.textContent.replace(/^[^\p{L}]+/u, '').split('—')[0].trim() : 'Seção';
+    if (sec.classList.contains('rel-analise')) { criarModulo(sec, secao, secao, cliente); return; }
+    const filhos = [...sec.children].filter(c => c !== h3 && !c.classList.contains('rel-noprint'));
+    let anterior = null; // último bloco, para anexar observações soltas
+    for (let i = 0; i < filhos.length; i++) {
+      const el = filhos[i];
+      if (el.classList.contains('rel-grid2')) {
+        const grupo = document.createElement('div');
+        grupo.className = 'rel-grupo';
+        el.before(grupo); grupo.appendChild(el);
+        [...el.children].forEach(col => {
+          const sub = col.querySelector(':scope > .rel-sub');
+          if (sub) { const nome = sub.textContent.trim(); criarModulo(col, secao + '|' + nome, nome, cliente); }
+        });
+        anterior = grupo;
+        continue;
+      }
+      if (el.classList.contains('rel-kpis') || el.classList.contains('rel-sub')) {
+        const bloco = document.createElement('div');
+        el.before(bloco); bloco.appendChild(el);
+        let nome = 'Resumo (indicadores)';
+        if (el.classList.contains('rel-sub')) {
+          nome = el.textContent.trim();
+          const prox = filhos[i + 1];
+          if (prox && !prox.classList.contains('rel-sub') && !prox.classList.contains('rel-grid2')) { bloco.appendChild(prox); i++; }
+        }
+        criarModulo(bloco, secao + '|' + nome, nome, cliente);
+        anterior = bloco;
+        continue;
+      }
+      if (anterior) anterior.appendChild(el); // observação logo abaixo anda junto com o bloco
+    }
+  });
 }
 
 function desenharRelatorio(r) {
