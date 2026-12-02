@@ -3440,11 +3440,32 @@ const NOMES_ACOES = {
   'onsite_conversion.lead_grouped': 'Leads (formulário)', post_engagement: 'Engajamento com publicações',
   page_engagement: 'Engajamento com a página', post_reaction: 'Reações', comment: 'Comentários', post: 'Compartilhamentos',
   'onsite_conversion.post_save': 'Publicações salvas', video_view: 'Visualizações de vídeo', like: 'Curtidas da página',
-  'onsite_conversion.messaging_conversation_started_7d': 'Conversas iniciadas (7 dias)',
+  'onsite_conversion.messaging_conversation_started_7d': 'Conversas iniciadas', // o "7d" da Meta é a janela de atribuição, não o período
+  'onsite_conversion.messaging_user_depth_2_message_send': 'Conversas com 2 mensagens ou mais',
+  'onsite_conversion.messaging_user_depth_3_message_send': 'Conversas com 3 mensagens ou mais',
+  'onsite_conversion.messaging_user_depth_5_message_send': 'Conversas com 5 mensagens ou mais',
+  'onsite_conversion.messaging_welcome_message_view': 'Visualizações da mensagem de boas-vindas',
+  'onsite_conversion.messaging_block': 'Bloqueios em mensagens',
+  omni_landing_page_view: 'Visualizações da página de destino', omni_view_content: 'Visualizações de conteúdo',
+  omni_purchase: 'Compras', photo_view: 'Visualizações de foto',
   'onsite_conversion.messaging_first_reply': 'Primeiras respostas de mensagem',
   'onsite_conversion.total_messaging_connection': 'Conexões por mensagem', purchase: 'Compras',
   'offsite_conversion.fb_pixel_lead': 'Leads no site (pixel)', 'offsite_conversion.fb_pixel_purchase': 'Compras no site (pixel)'
 };
+
+// Linhas técnicas da Meta (variações "bruta/líquida" da mesma ação) só confundem o cliente: ficam fora da tabela.
+// As "omni_" repetem a ação comum quando as duas vêm juntas.
+const ACOES_OCULTAS = /^(post_interaction_(gross|net)|onsite_conversion\.post_net_|onsite_conversion\.post_unlike|onsite_web_|onsite_app_)/;
+function acoesDoRelatorio(lista) {
+  const tipos = new Set(lista.map(x => x.tipo));
+  return lista.filter(x => !ACOES_OCULTAS.test(x.tipo) && !(x.tipo.startsWith('omni_') && tipos.has(x.tipo.slice(5))));
+}
+function nomeAcao(tipo) {
+  if (NOMES_ACOES[tipo]) return NOMES_ACOES[tipo];
+  if (tipo.startsWith('offsite_conversion.custom')) return 'Conversão personalizada';
+  const limpo = tipo.replace(/^(onsite_conversion|offsite_conversion)\./, '').replace(/^omni_/, '').replace(/[._]/g, ' ');
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
 
 function secaoAds(a, ant) {
   if (!a) return '';
@@ -3455,7 +3476,7 @@ function secaoAds(a, ant) {
     return `<tr><td><strong>${nome}</strong></td><td class="n">${fmtInt(x.alcance)}</td><td class="n">${fmtInt(x.impressoes)}</td><td class="n">${fmtInt(x.cliques)}</td>
       <td class="n">${fmtMoeda(x.gasto)}</td><td class="n">${fmtMoeda(x.cpc)}</td><td class="n">${fmtMoeda(x.cpm)}</td><td class="n">${fmtDec(x.ctr)}%</td><td class="n">${fmtDec(x.frequencia)}</td></tr>`;
   };
-  const acoes = (r.acoes || []).slice(0, 15);
+  const acoes = acoesDoRelatorio(r.acoes || []).slice(0, 15);
   const generoNome = { female: 'Feminino', male: 'Masculino', unknown: 'Indefinido' };
   return `<div class="rel-secao"><h3>📢 Anúncios — Facebook Ads / Instagram Ads</h3>
     <div class="rel-kpis">
@@ -3466,9 +3487,10 @@ function secaoAds(a, ant) {
     </div>
     <div class="rel-sub">Por plataforma</div>
     <table class="rel-tabela"><tr><th></th><th class="n">Alcance</th><th class="n">Impressões</th><th class="n">Cliques</th><th class="n">Investimento</th><th class="n">CPC</th><th class="n">CPM</th><th class="n">CTR</th><th class="n">Freq.</th></tr>
-      ${plat('Facebook', 'facebook')}${plat('Instagram', 'instagram')}${plat('Audience Network', 'audience_network')}${plat('Messenger', 'messenger')}</table>
+      ${Object.keys(a.plataformas).sort((x, y) => (a.plataformas[y].gasto || 0) - (a.plataformas[x].gasto || 0))
+        .map(k => plat({ facebook: 'Facebook', instagram: 'Instagram', audience_network: 'Audience Network', messenger: 'Messenger', threads: 'Threads', whatsapp: 'WhatsApp', unknown: 'Outros' }[k] || escHtml(k), k)).join('')}</table>
     ${acoes.length ? `<div class="rel-sub">Principais ações</div><table class="rel-tabela"><tr><th>Ação</th><th class="n">Quantidade</th></tr>
-      ${acoes.map(x => `<tr><td>${NOMES_ACOES[x.tipo] || x.tipo}</td><td class="n">${fmtInt(x.valor)}</td></tr>`).join('')}</table>` : ''}
+      ${acoes.map(x => `<tr><td>${escHtml(nomeAcao(x.tipo))}</td><td class="n">${fmtInt(x.valor)}</td></tr>`).join('')}</table>` : ''}
     <div class="rel-grid2">
       ${a.genero?.length ? `<div><div class="rel-sub">Impressões e alcance por gênero</div>${barrasDuplas(a.genero.map(g => ({ rotulo: generoNome[g.faixa] || g.faixa, impressoes: g.impressoes, alcance: g.alcance })), [{ chave: 'impressoes', nome: 'Impressões', cor: '#f87171' }, { chave: 'alcance', nome: 'Alcance', cor: '#111111' }])}</div>` : ''}
       ${a.idade?.length ? `<div><div class="rel-sub">Impressões e alcance por idade</div>${barrasDuplas(a.idade.map(g => ({ rotulo: g.faixa === 'Unknown' ? '?' : g.faixa, impressoes: g.impressoes, alcance: g.alcance })), [{ chave: 'impressoes', nome: 'Impressões', cor: '#f87171' }, { chave: 'alcance', nome: 'Alcance', cor: '#111111' }])}</div>` : ''}
@@ -3507,6 +3529,24 @@ function secaoInstagram(ig, ant) {
     ${demo}${melhoresMomentos(ig.posts, '#e1306c')}${postsDestaque(ig.posts?.destaques, 'curtidas + comentários')}</div>`;
 }
 
+// Alcance da página separado em orgânico e pago. Barra feita com blocos simples porque o gerador do PDF não desenha gráfico de pizza em CSS.
+function organicoPago(t, p) {
+  if (t.alcance_organico === undefined || t.alcance_pago === undefined) return '';
+  const total = t.alcance_organico + t.alcance_pago;
+  const pct = v => total ? v / total * 100 : 0;
+  const txt = v => pct(v).toFixed(1).replace('.', ',') + '%';
+  return `<div class="rel-sub">Alcance da página: pago x orgânico</div><div>
+    <div class="rel-kpis" style="grid-template-columns:repeat(2,1fr)">
+      ${kpi('Pago', t.alcance_pago, fmtInt, p.alcance_pago)}${kpi('Orgânico', t.alcance_organico, fmtInt, p.alcance_organico)}
+    </div>
+    <div style="display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--surface2);margin-top:10px">
+      <div style="width:${pct(t.alcance_pago)}%;background:#f87171"></div><div style="width:${pct(t.alcance_organico)}%;background:#1877f2"></div>
+    </div>
+    <div style="font-size:11px;margin-top:6px"><span class="rel-legenda-cor" style="background:#f87171;margin-left:0"></span>Pago ${txt(t.alcance_pago)} <span class="rel-legenda-cor" style="background:#1877f2"></span>Orgânico ${txt(t.alcance_organico)}</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">Soma do alcance de cada dia do período.</div>
+  </div>`;
+}
+
 function secaoFacebook(fb, ant) {
   if (!fb) return '';
   if (fb.erro) return erroBloco('📘 Facebook', fb);
@@ -3515,10 +3555,15 @@ function secaoFacebook(fb, ant) {
   return `<div class="rel-secao"><h3>📘 Facebook ${fb.pagina?.nome ? '— ' + escHtml(fb.pagina.nome) : ''}</h3>
     <div class="rel-kpis">
       ${kpi('Seguidores (hoje)', fb.pagina?.seguidores, fmtInt)}
+      ${t.novos_seguidores !== undefined ? kpi('Novos seguidores', t.novos_seguidores, fmtInt, p.novos_seguidores) : ''}
+      ${t.deixaram_de_seguir !== undefined ? kpi('Deixaram de seguir', t.deixaram_de_seguir, fmtInt, p.deixaram_de_seguir, true) : ''}
+      ${t.novos_seguidores !== undefined && t.deixaram_de_seguir !== undefined ? kpi('Saldo', t.novos_seguidores - t.deixaram_de_seguir, v => (v > 0 ? '+' : '') + fmtInt(v)) : ''}
       ${kpi('Engajamento', t.engajamento, fmtInt, p.engajamento)}
       ${kpi('Posts no período', t.posts, fmtInt, p.posts)}
       ${kpi('Interações nos posts', t.interacoes_posts, fmtInt, p.interacoes_posts)}
     </div>
+    ${organicoPago(t, p)}
+    ${fb.indisponivel?.length ? `<div class="rel-noprint rel-fora-pdf" style="font-size:11px;color:var(--text3);margin:6px 0 10px">Não vieram da Meta nesta página (fora do PDF): ${fb.indisponivel.map(escHtml).join(' · ')}</div>` : ''}
     ${serie.length ? `<div class="rel-sub">Engajamento por dia</div>${barras(serie.map((v, i) => ({ rotulo: i % Math.ceil(serie.length / 10) === 0 ? v.dia.slice(8) + '/' + v.dia.slice(5, 7) : '', valor: v.valor })), '#1877f2')}` : ''}
     ${melhoresMomentos(fb.posts, '#1877f2')}${postsDestaque(fb.posts?.destaques, 'interações')}</div>`;
 }
