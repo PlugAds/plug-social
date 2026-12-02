@@ -3440,11 +3440,32 @@ const NOMES_ACOES = {
   'onsite_conversion.lead_grouped': 'Leads (formulário)', post_engagement: 'Engajamento com publicações',
   page_engagement: 'Engajamento com a página', post_reaction: 'Reações', comment: 'Comentários', post: 'Compartilhamentos',
   'onsite_conversion.post_save': 'Publicações salvas', video_view: 'Visualizações de vídeo', like: 'Curtidas da página',
-  'onsite_conversion.messaging_conversation_started_7d': 'Conversas iniciadas (7 dias)',
+  'onsite_conversion.messaging_conversation_started_7d': 'Conversas iniciadas', // o "7d" da Meta é a janela de atribuição, não o período
+  'onsite_conversion.messaging_user_depth_2_message_send': 'Conversas com 2 mensagens ou mais',
+  'onsite_conversion.messaging_user_depth_3_message_send': 'Conversas com 3 mensagens ou mais',
+  'onsite_conversion.messaging_user_depth_5_message_send': 'Conversas com 5 mensagens ou mais',
+  'onsite_conversion.messaging_welcome_message_view': 'Visualizações da mensagem de boas-vindas',
+  'onsite_conversion.messaging_block': 'Bloqueios em mensagens',
+  omni_landing_page_view: 'Visualizações da página de destino', omni_view_content: 'Visualizações de conteúdo',
+  omni_purchase: 'Compras', photo_view: 'Visualizações de foto',
   'onsite_conversion.messaging_first_reply': 'Primeiras respostas de mensagem',
   'onsite_conversion.total_messaging_connection': 'Conexões por mensagem', purchase: 'Compras',
   'offsite_conversion.fb_pixel_lead': 'Leads no site (pixel)', 'offsite_conversion.fb_pixel_purchase': 'Compras no site (pixel)'
 };
+
+// Linhas técnicas da Meta (variações "bruta/líquida" da mesma ação) só confundem o cliente: ficam fora da tabela.
+// As "omni_" repetem a ação comum quando as duas vêm juntas.
+const ACOES_OCULTAS = /^(post_interaction_(gross|net)|onsite_conversion\.post_net_|onsite_conversion\.post_unlike|onsite_web_|onsite_app_)/;
+function acoesDoRelatorio(lista) {
+  const tipos = new Set(lista.map(x => x.tipo));
+  return lista.filter(x => !ACOES_OCULTAS.test(x.tipo) && !(x.tipo.startsWith('omni_') && tipos.has(x.tipo.slice(5))));
+}
+function nomeAcao(tipo) {
+  if (NOMES_ACOES[tipo]) return NOMES_ACOES[tipo];
+  if (tipo.startsWith('offsite_conversion.custom')) return 'Conversão personalizada';
+  const limpo = tipo.replace(/^(onsite_conversion|offsite_conversion)\./, '').replace(/^omni_/, '').replace(/[._]/g, ' ');
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
 
 function secaoAds(a, ant) {
   if (!a) return '';
@@ -3455,7 +3476,7 @@ function secaoAds(a, ant) {
     return `<tr><td><strong>${nome}</strong></td><td class="n">${fmtInt(x.alcance)}</td><td class="n">${fmtInt(x.impressoes)}</td><td class="n">${fmtInt(x.cliques)}</td>
       <td class="n">${fmtMoeda(x.gasto)}</td><td class="n">${fmtMoeda(x.cpc)}</td><td class="n">${fmtMoeda(x.cpm)}</td><td class="n">${fmtDec(x.ctr)}%</td><td class="n">${fmtDec(x.frequencia)}</td></tr>`;
   };
-  const acoes = (r.acoes || []).slice(0, 15);
+  const acoes = acoesDoRelatorio(r.acoes || []).slice(0, 15);
   const generoNome = { female: 'Feminino', male: 'Masculino', unknown: 'Indefinido' };
   return `<div class="rel-secao"><h3>📢 Anúncios — Facebook Ads / Instagram Ads</h3>
     <div class="rel-kpis">
@@ -3468,7 +3489,7 @@ function secaoAds(a, ant) {
     <table class="rel-tabela"><tr><th></th><th class="n">Alcance</th><th class="n">Impressões</th><th class="n">Cliques</th><th class="n">Investimento</th><th class="n">CPC</th><th class="n">CPM</th><th class="n">CTR</th><th class="n">Freq.</th></tr>
       ${plat('Facebook', 'facebook')}${plat('Instagram', 'instagram')}${plat('Audience Network', 'audience_network')}${plat('Messenger', 'messenger')}</table>
     ${acoes.length ? `<div class="rel-sub">Principais ações</div><table class="rel-tabela"><tr><th>Ação</th><th class="n">Quantidade</th></tr>
-      ${acoes.map(x => `<tr><td>${NOMES_ACOES[x.tipo] || x.tipo}</td><td class="n">${fmtInt(x.valor)}</td></tr>`).join('')}</table>` : ''}
+      ${acoes.map(x => `<tr><td>${escHtml(nomeAcao(x.tipo))}</td><td class="n">${fmtInt(x.valor)}</td></tr>`).join('')}</table>` : ''}
     <div class="rel-grid2">
       ${a.genero?.length ? `<div><div class="rel-sub">Impressões e alcance por gênero</div>${barrasDuplas(a.genero.map(g => ({ rotulo: generoNome[g.faixa] || g.faixa, impressoes: g.impressoes, alcance: g.alcance })), [{ chave: 'impressoes', nome: 'Impressões', cor: '#f87171' }, { chave: 'alcance', nome: 'Alcance', cor: '#111111' }])}</div>` : ''}
       ${a.idade?.length ? `<div><div class="rel-sub">Impressões e alcance por idade</div>${barrasDuplas(a.idade.map(g => ({ rotulo: g.faixa === 'Unknown' ? '?' : g.faixa, impressoes: g.impressoes, alcance: g.alcance })), [{ chave: 'impressoes', nome: 'Impressões', cor: '#f87171' }, { chave: 'alcance', nome: 'Alcance', cor: '#111111' }])}</div>` : ''}
