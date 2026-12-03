@@ -624,7 +624,7 @@ async function verificarSessao() {
 }
 </script>
 <style>
-  :root { --bg:#f5f5f9;--surface:#fff;--surface2:#f1f1f6;--border:#e3e3ec;--accent:#F68633;--accent-escuro:#E5711C;--accent-suave:rgba(246,134,51,.12);--navy:#111111;--navy-escuro:#000000;--navy-suave:rgba(0,0,0,.06);--text:#1a1a1a;--text2:#5b5a78;--text3:#9696ad;--green:#16a34a;--blue:#111111;--yellow:#d97706;--ig:#e1306c;--fb:#1877f2;--li:#0a66c2; }
+  :root { --bg:#f5f5f9;--surface:#fff;--surface2:#f1f1f6;--border:#e3e3ec;--accent:#F68633;--accent-escuro:#E5711C;--accent-suave:rgba(246,134,51,.12);--navy:#111111;--navy-escuro:#000000;--navy-suave:rgba(0,0,0,.06);--text:#1a1a1a;--text2:#5b5a78;--text3:#9696ad;--green:#16a34a;--blue:#111111;--yellow:#d97706;--yt:#e60000;--ig:#e1306c;--fb:#1877f2;--li:#0a66c2; }
   * { margin:0;padding:0;box-sizing:border-box; }
   body { background:var(--bg);color:var(--text);font-family:'Exo',sans-serif;font-size:14px;min-height:100vh;display:flex;overflow:hidden; }
   .sidebar { width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;position:fixed;left:0;top:0; }
@@ -697,6 +697,7 @@ async function verificarSessao() {
   .client-net.ig { background:rgba(225,48,108,0.15);color:var(--ig); }
   .client-net.fb { background:rgba(24,119,242,0.15);color:var(--fb); }
   .client-net.li { background:rgba(10,102,194,0.15);color:var(--li); }
+  .client-net.yt { background:rgba(230,0,0,0.12);color:var(--yt); }
   .client-stats { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px; }
   .client-stat { background:var(--surface2);border-radius:8px;padding:8px 12px; }
   .client-stat-val { font-family:'Exo',sans-serif;font-size:16px;font-weight:700; }
@@ -714,11 +715,12 @@ async function verificarSessao() {
   .form-input,.form-select,.form-textarea { background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Exo',sans-serif;font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.15s;width:100%; }
   .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--accent); }
   .form-textarea { resize:vertical;min-height:100px;line-height:1.6; }
-  .net-checkboxes { display:flex;gap:8px; }
+  .net-checkboxes { display:flex;gap:8px;flex-wrap:wrap; }
   .net-check { display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);transition:all 0.15s;user-select:none;font-size:12px;font-weight:500; }
   .net-check.checked.ig { border-color:var(--ig);background:rgba(225,48,108,0.1);color:var(--ig); }
   .net-check.checked.fb { border-color:var(--fb);background:rgba(24,119,242,0.1);color:var(--fb); }
   .net-check.checked.li { border-color:var(--li);background:rgba(10,102,194,0.1);color:var(--li); }
+  .net-check.checked.yt { border-color:var(--yt);background:rgba(230,0,0,0.08);color:var(--yt); }
   /* PREVIEW */
   .preview-card { background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:sticky;top:80px; }
   .preview-header { padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
@@ -728,6 +730,7 @@ async function verificarSessao() {
   .preview-net-tab.active.ig { background:rgba(225,48,108,0.12);color:var(--ig); }
   .preview-net-tab.active.fb { background:rgba(24,119,242,0.12);color:var(--fb); }
   .preview-net-tab.active.li { background:rgba(10,102,194,0.12);color:var(--li); }
+  .preview-net-tab.active.yt { background:rgba(230,0,0,0.1);color:var(--yt); }
   .preview-body { padding:14px; }
   .preview-phone { background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e4e9;box-shadow:0 2px 12px rgba(0,0,0,0.07); }
   .preview-profile { display:flex;align-items:center;gap:8px;padding:10px 12px; }
@@ -786,6 +789,7 @@ async function verificarSessao() {
   .pub-net-icon.ig { background:rgba(225,48,108,0.12);color:var(--ig); }
   .pub-net-icon.fb { background:rgba(24,119,242,0.12);color:var(--fb); }
   .pub-net-icon.li { background:rgba(10,102,194,0.12);color:var(--li); }
+  .pub-net-icon.yt { background:rgba(230,0,0,0.1);color:var(--yt); }
 
   /* CALENDÁRIO */
   .cal-nav { display:flex;align-items:center;gap:10px; }
@@ -806,6 +810,7 @@ async function verificarSessao() {
   .cal-dot.ig { background:var(--ig); }
   .cal-dot.fb { background:var(--fb); }
   .cal-dot.li { background:var(--li); }
+  .cal-dot.yt { background:var(--yt); }
 
   /* INBOX */
   .inbox-layout { display:grid;grid-template-columns:280px 1fr;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;height:600px; }
@@ -898,6 +903,9 @@ async function verificarSessao() {
   .connect-btn.meta { background:#0866FF; } .connect-btn.meta:hover { background:#0757d6; }
   .connect-btn.linkedin { background:#0A66C2;--cb-in:#0A66C2; } .connect-btn.linkedin:hover { background:#08539e; }
   .connect-btn.linkedin .cb-icone { color:#fff; }
+  .connect-btn.youtube { background:#e60000; } .connect-btn.youtube:hover { background:#c00000; }
+  .connect-btn.youtube .cb-icone { color:#fff; }
+  .connect-btn.connected .cb-icone[aria-label="YouTube"] { color:#e60000; }
   .connect-btn.connected .cb-icone[aria-label="Meta"] { color:#0866FF; }
   .connect-btn.connected .cb-icone[aria-label="LinkedIn"] { color:#0A66C2; }
   .cb-icone { width:18px;height:18px;flex-shrink:0; }
@@ -1185,7 +1193,19 @@ async function verificarSessao() {
                   <div class="net-check ig checked" onclick="toggleNet(this)">📷 Instagram</div>
                   <div class="net-check fb" onclick="toggleNet(this)">f Facebook</div>
                   <div class="net-check li" onclick="toggleNet(this)">in LinkedIn</div>
+                  <div class="net-check yt" onclick="toggleNet(this)">▶ YouTube</div>
                 </div>
+              </div>
+              <div class="form-group full" id="sched-yt-bloco" style="display:none">
+                <label class="form-label">Título no YouTube</label>
+                <input type="text" class="form-input" id="sched-yt-titulo" maxlength="100" placeholder="Se deixar vazio, usa a primeira linha da legenda">
+                <label class="form-label" style="margin-top:10px">Visibilidade no YouTube</label>
+                <select class="form-select" id="sched-yt-vis">
+                  <option value="public">Público</option>
+                  <option value="unlisted">Não listado (só quem tem o link)</option>
+                  <option value="private">Privado</option>
+                </select>
+                <div style="font-size:11px;color:var(--text3);margin-top:6px">O YouTube só aceita vídeo. Vídeo vertical curto entra como Short.</div>
               </div>
               <div class="form-group full">
                 <label class="form-label">Legenda</label>
@@ -1283,6 +1303,7 @@ async function verificarSessao() {
               <option value="ig">Instagram</option>
               <option value="fb">Facebook</option>
               <option value="li">LinkedIn</option>
+              <option value="yt">YouTube</option>
             </select>
             <select class="pub-filter-input" id="filter-cliente-pub" onchange="renderPubTable()" style="min-width:140px">
               <option value="">Todos os clientes</option>
@@ -1465,6 +1486,7 @@ async function verificarSessao() {
           <div class="net-check ig" id="nc-ig" onclick="this.classList.toggle('checked')">📷 Instagram</div>
           <div class="net-check fb" id="nc-fb" onclick="this.classList.toggle('checked')">f Facebook</div>
           <div class="net-check li" id="nc-li" onclick="this.classList.toggle('checked')">in LinkedIn</div>
+          <div class="net-check yt" id="nc-yt" onclick="this.classList.toggle('checked')">▶ YouTube</div>
         </div>
       </div>
       <div class="form-group full">
@@ -1609,6 +1631,82 @@ let rascunhoEmEdicao = null;
 // Post já agendado carregado no formulário: ao salvar, atualiza o mesmo post (sem criar outro)
 let postEmEdicao = null;
 
+// ── YOUTUBE ──
+const ICONE_YOUTUBE = `<svg class="cb-icone" viewBox="0 0 24 24" aria-label="YouTube"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="currentColor"/><path fill="#fff" d="M10 8.8v6.4l5.6-3.2z"/></svg>`;
+
+function botaoYouTube(c) {
+  if (!c.yt_channel_id) return `<button class="connect-btn youtube" onclick="ytConectar('${c.id}')" style="margin-top:6px">${ICONE_YOUTUBE}<span class="cb-texto">Conectar YouTube</span></button>`;
+  return `<div style="display:flex;gap:6px;margin-top:6px">
+      <button class="connect-btn connected" onclick="ytConectar('${c.id}')" style="flex:1" title="YouTube — clique para conectar de novo ou trocar de canal">
+        ${ICONE_YOUTUBE}<span class="cb-texto">${escHtml(c.yt_channel_name || 'Canal conectado')}</span>
+        ${c.yt_erro ? '<span class="cb-validade vencido">reconectar</span>' : ''}
+      </button>
+      <button onclick="ytDesconectar('${c.id}')" title="Desconectar YouTube" class="btn-icone">↺</button>
+    </div>`;
+}
+
+async function ytConectar(clienteId) {
+  // A janela abre já no clique (depois de esperar o servidor, o navegador bloquearia)
+  const janela = window.open('', '_blank', 'width=620,height=700');
+  const { data, error } = await supa.functions.invoke('youtube-oauth', { body: { acao: 'iniciar', clienteId } });
+  if (error || !data?.url) {
+    console.error('youtube-oauth:', error || data);
+    if (janela) janela.close();
+    showToast('❌ Não foi possível abrir a conexão do YouTube.');
+    return;
+  }
+  if (!janela) { window.location.href = data.url; return; }
+  janela.location.href = data.url;
+  showToast('Janela de autorização do Google aberta!');
+  // Quando a pessoa volta para esta janela, busca os clientes de novo para mostrar o canal
+  const aoVoltar = async () => {
+    allClientes = await dbCarregarClientes();
+    renderClientes();
+    if (allClientes.find(c => c.id === clienteId)?.yt_channel_id) window.removeEventListener('focus', aoVoltar);
+  };
+  window.addEventListener('focus', aoVoltar);
+}
+
+async function ytDesconectar(clienteId) {
+  if (!confirm('Desconectar o YouTube deste cliente?')) return;
+  const { error } = await supa.functions.invoke('youtube-oauth', { body: { acao: 'desconectar', clienteId } });
+  if (error) { console.error('youtube-oauth:', error); showToast('❌ Não foi possível desconectar.'); return; }
+  allClientes = await dbCarregarClientes();
+  renderClientes();
+  showToast('YouTube desconectado.');
+}
+
+(function checkYtCallback() {
+  const p = new URLSearchParams(window.location.search);
+  const ok = p.get('yt_connected') === '1', erro = p.get('yt_error');
+  if (!ok && !erro) return;
+  window.history.replaceState({}, document.title, window.location.pathname);
+  const msg = ok ? `✅ YouTube conectado para ${p.get('cliente')}: canal ${p.get('canal')}. Pode fechar esta janela.`
+    : '❌ YouTube: ' + (erro === 'access_denied' ? 'acesso não autorizado.' : erro);
+  setTimeout(() => alert(msg), 300);
+})();
+
+const redesMarcadasNoFormulario = () => [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(redeDoBotao);
+const redeDoBotao = n => ['ig', 'fb', 'li', 'yt'].find(r => n.classList.contains(r));
+// Só envia os campos do YouTube quando há algo diferente do padrão, ou quando o registro já tinha o campo
+function camposDoYouTube(original) {
+  const campos = {};
+  const titulo = document.getElementById('sched-yt-titulo').value.trim(), vis = document.getElementById('sched-yt-vis').value;
+  if (titulo || (original && original.yt_titulo !== undefined)) campos.yt_titulo = titulo || null;
+  if (vis !== 'public' || (original && original.yt_visibilidade !== undefined)) campos.yt_visibilidade = vis;
+  return campos;
+}
+function preencherYouTube(r) {
+  document.getElementById('sched-yt-titulo').value = r?.yt_titulo || '';
+  document.getElementById('sched-yt-vis').value = r?.yt_visibilidade || 'public';
+}
+function problemaNoYouTube(redes, tipo) {
+  if (!redes.includes('yt')) return '';
+  if (tipo === 'story' || tipo === 'carrossel') return 'O YouTube não aceita ' + (tipo === 'story' ? 'Stories' : 'carrossel') + '. Desmarque o YouTube.';
+  if (!mediaFiles.length || mediaFiles[0].type !== 'video') return 'O YouTube só aceita vídeo. Envie um vídeo ou desmarque o YouTube.';
+  return '';
+}
+
 // ── MARCAÇÕES E COLABORADORES ──
 // Aceita "@perfil", "perfil" ou o link do perfil, separados por espaço ou vírgula
 function lerPerfis(texto) {
@@ -1638,7 +1736,7 @@ function preencherPerfis(r) {
   document.getElementById('sched-colab').value = (r?.colaboradores || []).map(p => '@' + p).join(' ');
 }
 const origemDoFormulario = () => postEmEdicao ? allPosts.find(p => p.id === postEmEdicao) : rascunhoEmEdicao ? allRascunhos.find(p => p.id === rascunhoEmEdicao) : null;
-const extrasDoRegistro = p => ({ ...(p.marcacoes !== undefined ? { marcacoes: p.marcacoes } : {}), ...(p.colaboradores !== undefined ? { colaboradores: p.colaboradores } : {}) });
+const extrasDoRegistro = p => Object.fromEntries(['marcacoes', 'colaboradores', 'yt_titulo', 'yt_visibilidade'].filter(k => p[k] !== undefined).map(k => [k, p[k]]));
 
 function atualizarBotoesEdicao() {
   const editando = !!postEmEdicao;
@@ -1672,7 +1770,7 @@ function closeModal() {
   document.getElementById('nc-segmento').value = '';
   document.getElementById('nc-modal-title').textContent = 'Novo cliente';
   document.getElementById('nc-btn-salvar').textContent  = 'Salvar cliente';
-  ['nc-ig','nc-fb','nc-li'].forEach(id => document.getElementById(id).classList.remove('checked'));
+  ['nc-ig','nc-fb','nc-li','nc-yt'].forEach(id => document.getElementById(id).classList.remove('checked'));
 }
 function showPanel(id, btn, daHistoria) {
   if (!document.getElementById('panel-'+id)) return;
@@ -1821,7 +1919,7 @@ function renderClientes() {
         </div>
       </div>
       <div class="client-networks">
-        ${redes.map(n=>`<div class="client-net ${n}">${n==='ig'?'IG':n==='fb'?'FB':'IN'}</div>`).join('')}
+        ${redes.map(n=>`<div class="client-net ${n}">${n==='ig'?'IG':n==='fb'?'FB':n==='yt'?'YT':'IN'}</div>`).join('')}
       </div>
       <div class="client-stats">
         <div class="client-stat">
@@ -1861,6 +1959,7 @@ function renderClientes() {
           ${ICONE_LINKEDIN}<span class="cb-texto">Conectar LinkedIn</span>
         </button>
       `}
+      ${botaoYouTube(c)}
       <button onclick="editarCliente('${c.id}')" class="btn btn-ghost btn-sm btn-bloco">✏️ Editar cliente</button>
       <button onclick="deletarCliente('${c.id}','${c.nome}')" class="btn-link btn-remover" style="width:100%;margin-top:4px">Remover cliente</button>
     </div>`;
@@ -1877,6 +1976,7 @@ async function salvarNovoCliente() {
   if (document.getElementById('nc-ig').classList.contains('checked')) redes.push('ig');
   if (document.getElementById('nc-fb').classList.contains('checked')) redes.push('fb');
   if (document.getElementById('nc-li').classList.contains('checked')) redes.push('li');
+  if (document.getElementById('nc-yt').classList.contains('checked')) redes.push('yt');
 
   if (id) {
     // EDITAR existente
@@ -1911,7 +2011,7 @@ function editarCliente(id) {
   document.querySelectorAll('.cor-opt').forEach(el => {
     el.style.outline = el.style.backgroundColor === (c.cor || '#F68633') ? '3px solid #1a1a2e' : 'none';
   });
-  ['ig','fb','li'].forEach(n => {
+  ['ig','fb','li','yt'].forEach(n => {
     document.getElementById('nc-'+n).classList.toggle('checked', (c.redes||[]).includes(n));
   });
   document.getElementById('nc-modal-title').textContent = 'Editar cliente';
@@ -2068,7 +2168,7 @@ function updatePreview() {
   const caption = document.getElementById('sched-caption').value;
   const date    = document.getElementById('sched-date').value;
   const time    = document.getElementById('sched-time').value;
-  const nets    = [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(n => n.classList.contains('ig') ? 'ig' : n.classList.contains('fb') ? 'fb' : 'li');
+  const nets    = redesMarcadasNoFormulario();
 
   document.getElementById('preview-client-name').textContent = client || 'Cliente';
 
@@ -2087,7 +2187,8 @@ function updatePreview() {
     : '<span style="color:#9a9ab0">A legenda vai aparecer aqui...</span>';
 
   if (!previewActiveNet || !nets.includes(previewActiveNet)) previewActiveNet = nets[0] || 'ig';
-  const netLabel = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn' };
+  const netLabel = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn', yt: 'YouTube' };
+  document.getElementById('sched-yt-bloco').style.display = nets.includes('yt') ? '' : 'none';
   document.getElementById('preview-net-tabs').innerHTML = nets.map(n =>
     `<button class="preview-net-tab ${n === previewActiveNet ? 'active ' + n : ''}" onclick="setPreviewNet('${n}')">${netLabel[n]}</button>`
   ).join('');
@@ -2163,14 +2264,14 @@ async function schedulePost() {
   if (type === 'carrossel' && mediaFiles.length > 10) { showToast('Carrossel aceita no máximo 10 arquivos'); return; }
   const date = document.getElementById('sched-date').value;
   const time = document.getElementById('sched-time').value;
-  const nets = [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(n=>n.classList.contains('ig')?'ig':n.classList.contains('fb')?'fb':'li');
+  const nets = redesMarcadasNoFormulario();
   if (!nets.length) { showToast('Selecione ao menos uma rede social'); return; }
   const imgSrc = mediaFiles.length > 0 ? mediaFiles[0].src : null;
   const allMediaSrcs = mediaFiles.map(f => f.src);
 
-  const erroPerfis = problemaNosPerfis();
+  const erroPerfis = problemaNosPerfis() || problemaNoYouTube(nets, type);
   if (erroPerfis) { showToast('⚠️ ' + erroPerfis); return; }
-  const post = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, status:'agendado', tipo:type, midia_url:imgSrc, midia_urls:allMediaSrcs, ...camposDePerfis(origemDoFormulario())};
+  const post = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, status:'agendado', tipo:type, midia_url:imgSrc, midia_urls:allMediaSrcs, ...camposDePerfis(origemDoFormulario()), ...camposDoYouTube(origemDoFormulario())};
 
   // Quem publica é sempre o servidor (publish-scheduled, a cada minuto).
   // Sem data/hora ou com horário já passado, o post entra como "agora" e sai em até 1 minuto.
@@ -2247,12 +2348,12 @@ async function saveDraft() {
   const date = document.getElementById('sched-date').value;
   const time = document.getElementById('sched-time').value;
   const type = document.getElementById('sched-type').value;
-  const nets = [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(n=>n.classList.contains('ig')?'ig':n.classList.contains('fb')?'fb':'li');
+  const nets = redesMarcadasNoFormulario();
   const imgSrc = mediaFiles.length > 0 ? mediaFiles[0].src : null;
 
   const erroPerfis = problemaNosPerfis();
   if (erroPerfis) { showToast('⚠️ ' + erroPerfis); return; }
-  const draft = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, tipo:type, midia_url:imgSrc, midia_urls:mediaFiles.map(f => f.src), ...camposDePerfis(origemDoFormulario())};
+  const draft = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, tipo:type, midia_url:imgSrc, midia_urls:mediaFiles.map(f => f.src), ...camposDePerfis(origemDoFormulario()), ...camposDoYouTube(origemDoFormulario())};
   if (rascunhoEmEdicao) {
     // Editando um rascunho existente: atualiza em vez de criar uma cópia
     const idRascunho = rascunhoEmEdicao;
@@ -2284,6 +2385,7 @@ function clearForm() {
   postEmEdicao = null;
   atualizarBotoesEdicao();
   preencherPerfis(null);
+  preencherYouTube(null);
   document.getElementById('sched-client').value = '';
   document.getElementById('sched-caption').value = '';
   document.getElementById('sched-type').value = 'post';
@@ -2358,7 +2460,7 @@ function renderPubTable() {
           <div class="pub-name">${p.cliente_nome||''}</div>
           <div class="pub-caption">${p.legenda||'(sem legenda)'}</div>
           ${Object.values(p.resultados_pub || {}).filter(r => r && r.ok && r.aviso).map(r => `<div style="font-size:11px;color:#b45309;margin-top:2px">⚠️ ${escHtml(r.aviso)}</div>`).join('')}
-          ${p.resultados_pub && p.status !== 'agendado' && p.status !== 'publicando' ? Object.entries(p.resultados_pub).filter(([,r])=>r && r.ok===false).map(([rede,r])=>`<div style="font-size:11px;color:#ef4444;margin-top:2px">${{ig:'Instagram',fb:'Facebook',li:'LinkedIn'}[rede]||rede}: ${r.erro}</div>`).join('') : ''}
+          ${p.resultados_pub && p.status !== 'agendado' && p.status !== 'publicando' ? Object.entries(p.resultados_pub).filter(([,r])=>r && r.ok===false).map(([rede,r])=>`<div style="font-size:11px;color:#ef4444;margin-top:2px">${NOME_REDE[rede]||rede}: ${r.erro}</div>`).join('') : ''}
         </div>
       </div>
       <div class="pub-td">${p.data_pub||'--'}</div>
@@ -2582,7 +2684,7 @@ function atualizarSeNecessario() {
 // ── AVISO DE ERRO DE PUBLICAÇÃO ──
 // Faixa vermelha em todas as telas, contador no menu e notificação do navegador, dizendo cliente, rede e motivo.
 const ERROS_DIAS = 7;
-const NOME_REDE = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn' };
+const NOME_REDE = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn', yt: 'YouTube' };
 
 function redesComErro(p) {
   const r = p.resultados_pub || {};
@@ -2714,6 +2816,7 @@ function editarRascunho(id) {
 function preencherFormulario(r) {
   atualizarBotoesEdicao();
   preencherPerfis(r);
+  preencherYouTube(r);
   document.getElementById('sched-client').value = r.cliente_nome || '';
   document.getElementById('sched-caption').value = r.legenda || '';
   document.getElementById('sched-type').value = r.tipo || 'post';
@@ -2725,8 +2828,7 @@ function preencherFormulario(r) {
   urls.forEach(u => mediaFiles.push({ src: u, type: /^data:video|\.(mp4|mov|avi|m4v)(\?|$)/i.test(u) ? 'video' : 'img' }));
   renderMediaThumbs();
   document.querySelectorAll('#panel-agendar .net-check').forEach(n => {
-    const net = n.classList.contains('ig')?'ig':n.classList.contains('fb')?'fb':'li';
-    n.classList.toggle('checked', (r.redes||[]).includes(net));
+    n.classList.toggle('checked', (r.redes||[]).includes(redeDoBotao(n)));
   });
   updatePreview();
   showPanel('agendar', document.querySelector('[onclick*=agendar]'));
