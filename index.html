@@ -57,7 +57,7 @@ async function dbCarregarPosts() {
   return data;
 }
 async function dbSalvarPost(p) {
-  const { data, error } = await supa.from('posts').insert([{cliente_nome:p.cliente_nome,legenda:p.legenda,redes:p.redes,data_pub:p.data_pub||null,hora_pub:p.hora_pub||null,status:p.status||'agendado',tipo:p.tipo||'post',midia_url:p.midia_url||null,midia_urls:p.midia_urls||null}]).select().single();
+  const { data, error } = await supa.from('posts').insert([{cliente_nome:p.cliente_nome,legenda:p.legenda,redes:p.redes,data_pub:p.data_pub||null,hora_pub:p.hora_pub||null,status:p.status||'agendado',tipo:p.tipo||'post',midia_url:p.midia_url||null,midia_urls:p.midia_urls||null,...extrasDoRegistro(p)}]).select().single();
   if (error) { console.error(error); return null; }
   return data;
 }
@@ -74,7 +74,7 @@ async function dbCarregarRascunhos() {
   return data;
 }
 async function dbSalvarRascunho(p) {
-  const { data, error } = await supa.from('rascunhos').insert([{cliente_nome:p.cliente_nome,legenda:p.legenda,redes:p.redes,data_pub:p.data_pub||null,hora_pub:p.hora_pub||null,tipo:p.tipo||'post',midia_url:p.midia_url||null,midia_urls:p.midia_urls||null}]).select().single();
+  const { data, error } = await supa.from('rascunhos').insert([{cliente_nome:p.cliente_nome,legenda:p.legenda,redes:p.redes,data_pub:p.data_pub||null,hora_pub:p.hora_pub||null,tipo:p.tipo||'post',midia_url:p.midia_url||null,midia_urls:p.midia_urls||null,...extrasDoRegistro(p)}]).select().single();
   if (error) { console.error(error); return null; }
   return data;
 }
@@ -1202,6 +1202,16 @@ async function verificarSessao() {
                 <div class="media-thumb-grid" id="media-preview"></div>
               </div>
             </div>
+            <div class="form-group" style="margin-top:16px">
+              <label class="form-label">Marcar perfis na foto (Instagram)</label>
+              <input type="text" class="form-input" id="sched-marcacoes" placeholder="@perfil1 @perfil2">
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">Perfis públicos. Em carrossel, a marcação vai na primeira imagem.</div>
+            </div>
+            <div class="form-group" style="margin-top:12px">
+              <label class="form-label">Colaboradores (Collab, até 3)</label>
+              <input type="text" class="form-input" id="sched-colab" placeholder="@perfil">
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">A outra conta precisa aceitar o convite no Instagram.</div>
+            </div>
             <div style="display:flex;gap:10px;margin-top:20px">
               <button class="btn btn-ghost" id="btn-rascunho" onclick="saveDraft()">Salvar rascunho</button>
               <button class="btn btn-ghost" id="btn-cancelar-edicao" onclick="cancelarEdicaoPost()" style="display:none">Cancelar edição</button>
@@ -1598,6 +1608,37 @@ let allRascunhos = [];
 let rascunhoEmEdicao = null;
 // Post já agendado carregado no formulário: ao salvar, atualiza o mesmo post (sem criar outro)
 let postEmEdicao = null;
+
+// ── MARCAÇÕES E COLABORADORES ──
+// Aceita "@perfil", "perfil" ou o link do perfil, separados por espaço ou vírgula
+function lerPerfis(texto) {
+  const partes = String(texto || '').split(/[\s,;]+/).filter(Boolean)
+    .map(t => t.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[\/?].*$/, '').toLowerCase());
+  return { perfis: [...new Set(partes.filter(t => /^[a-z0-9._]{1,30}$/.test(t)))], invalidos: partes.filter(t => !/^[a-z0-9._]{1,30}$/.test(t)) };
+}
+// Só envia os campos quando há algo preenchido, ou quando o registro já tinha o campo (para permitir apagar)
+function camposDePerfis(original) {
+  const campos = {};
+  [['marcacoes', 'sched-marcacoes'], ['colaboradores', 'sched-colab']].forEach(([campo, id]) => {
+    const { perfis } = lerPerfis(document.getElementById(id).value);
+    if (perfis.length || (original && original[campo] !== undefined)) campos[campo] = perfis.length ? perfis : null;
+  });
+  return campos;
+}
+function problemaNosPerfis() {
+  const m = lerPerfis(document.getElementById('sched-marcacoes').value), c = lerPerfis(document.getElementById('sched-colab').value);
+  const ruins = [...m.invalidos, ...c.invalidos];
+  if (ruins.length) return 'Perfil inválido: ' + ruins.join(', ');
+  if (c.perfis.length > 3) return 'O Instagram aceita no máximo 3 colaboradores';
+  if (m.perfis.length > 20) return 'O Instagram aceita no máximo 20 marcações';
+  return '';
+}
+function preencherPerfis(r) {
+  document.getElementById('sched-marcacoes').value = (r?.marcacoes || []).map(p => '@' + p).join(' ');
+  document.getElementById('sched-colab').value = (r?.colaboradores || []).map(p => '@' + p).join(' ');
+}
+const origemDoFormulario = () => postEmEdicao ? allPosts.find(p => p.id === postEmEdicao) : rascunhoEmEdicao ? allRascunhos.find(p => p.id === rascunhoEmEdicao) : null;
+const extrasDoRegistro = p => ({ ...(p.marcacoes !== undefined ? { marcacoes: p.marcacoes } : {}), ...(p.colaboradores !== undefined ? { colaboradores: p.colaboradores } : {}) });
 
 function atualizarBotoesEdicao() {
   const editando = !!postEmEdicao;
@@ -2127,7 +2168,9 @@ async function schedulePost() {
   const imgSrc = mediaFiles.length > 0 ? mediaFiles[0].src : null;
   const allMediaSrcs = mediaFiles.map(f => f.src);
 
-  const post = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, status:'agendado', tipo:type, midia_url:imgSrc, midia_urls:allMediaSrcs};
+  const erroPerfis = problemaNosPerfis();
+  if (erroPerfis) { showToast('⚠️ ' + erroPerfis); return; }
+  const post = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, status:'agendado', tipo:type, midia_url:imgSrc, midia_urls:allMediaSrcs, ...camposDePerfis(origemDoFormulario())};
 
   // Quem publica é sempre o servidor (publish-scheduled, a cada minuto).
   // Sem data/hora ou com horário já passado, o post entra como "agora" e sai em até 1 minuto.
@@ -2207,7 +2250,9 @@ async function saveDraft() {
   const nets = [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(n=>n.classList.contains('ig')?'ig':n.classList.contains('fb')?'fb':'li');
   const imgSrc = mediaFiles.length > 0 ? mediaFiles[0].src : null;
 
-  const draft = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, tipo:type, midia_url:imgSrc, midia_urls:mediaFiles.map(f => f.src)};
+  const erroPerfis = problemaNosPerfis();
+  if (erroPerfis) { showToast('⚠️ ' + erroPerfis); return; }
+  const draft = {cliente_nome:client, legenda:caption, redes:nets, data_pub:date||null, hora_pub:time||null, tipo:type, midia_url:imgSrc, midia_urls:mediaFiles.map(f => f.src), ...camposDePerfis(origemDoFormulario())};
   if (rascunhoEmEdicao) {
     // Editando um rascunho existente: atualiza em vez de criar uma cópia
     const idRascunho = rascunhoEmEdicao;
@@ -2238,6 +2283,7 @@ function clearForm() {
   rascunhoEmEdicao = null;
   postEmEdicao = null;
   atualizarBotoesEdicao();
+  preencherPerfis(null);
   document.getElementById('sched-client').value = '';
   document.getElementById('sched-caption').value = '';
   document.getElementById('sched-type').value = 'post';
@@ -2311,6 +2357,7 @@ function renderPubTable() {
         <div>
           <div class="pub-name">${p.cliente_nome||''}</div>
           <div class="pub-caption">${p.legenda||'(sem legenda)'}</div>
+          ${Object.values(p.resultados_pub || {}).filter(r => r && r.ok && r.aviso).map(r => `<div style="font-size:11px;color:#b45309;margin-top:2px">⚠️ ${escHtml(r.aviso)}</div>`).join('')}
           ${p.resultados_pub && p.status !== 'agendado' && p.status !== 'publicando' ? Object.entries(p.resultados_pub).filter(([,r])=>r && r.ok===false).map(([rede,r])=>`<div style="font-size:11px;color:#ef4444;margin-top:2px">${{ig:'Instagram',fb:'Facebook',li:'LinkedIn'}[rede]||rede}: ${r.erro}</div>`).join('') : ''}
         </div>
       </div>
@@ -2541,6 +2588,8 @@ function redesComErro(p) {
   const r = p.resultados_pub || {};
   const falhas = Object.entries(r).filter(([k, v]) => NOME_REDE[k] && v && v.ok === false).map(([k, v]) => ({ rede: NOME_REDE[k], erro: v.erro || 'erro' }));
   if (!falhas.length && p.status === 'erro') falhas.push({ rede: 'Publicação', erro: typeof r.erro === 'string' ? r.erro : 'Não foi possível publicar' });
+  // Publicou, mas sem as marcações ou os colaboradores: também avisa
+  Object.entries(r).forEach(([k, v]) => { if (NOME_REDE[k] && v && v.ok === true && v.aviso) falhas.push({ rede: NOME_REDE[k] + ' (aviso)', erro: v.aviso }); });
   return falhas;
 }
 const chaveErro = p => [p.id, p.data_pub, p.hora_pub, redesComErro(p).map(f => f.rede).join(',')].join(':');
@@ -2664,6 +2713,7 @@ function editarRascunho(id) {
 // Carrega um post ou rascunho no formulário de agendamento
 function preencherFormulario(r) {
   atualizarBotoesEdicao();
+  preencherPerfis(r);
   document.getElementById('sched-client').value = r.cliente_nome || '';
   document.getElementById('sched-caption').value = r.legenda || '';
   document.getElementById('sched-type').value = r.tipo || 'post';
