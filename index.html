@@ -1222,12 +1222,12 @@ async function verificarSessao() {
                 <div class="media-thumb-grid" id="media-preview"></div>
               </div>
             </div>
-            <div class="form-group" style="margin-top:16px">
+            <div class="form-group so-instagram" style="margin-top:16px">
               <label class="form-label">Marcar perfis na foto (Instagram)</label>
               <input type="text" class="form-input" id="sched-marcacoes" placeholder="@perfil1 @perfil2">
               <div style="font-size:11px;color:var(--text3);margin-top:4px">Perfis públicos. Em carrossel, a marcação vai na primeira imagem.</div>
             </div>
-            <div class="form-group" style="margin-top:12px">
+            <div class="form-group so-instagram" style="margin-top:12px">
               <label class="form-label">Colaboradores (Collab, até 3)</label>
               <input type="text" class="form-input" id="sched-colab" placeholder="@perfil">
               <div style="font-size:11px;color:var(--text3);margin-top:4px">A outra conta precisa aceitar o convite no Instagram.</div>
@@ -1686,6 +1686,18 @@ async function ytDesconectar(clienteId) {
   setTimeout(() => alert(msg), 300);
 })();
 
+// O formulário mostra só o que vale para as redes marcadas: sozinho, o YouTube só tem vídeo;
+// marcações e colaboradores são coisas do Instagram
+function ajustarFormularioAsRedes(nets) {
+  const soYouTube = nets.length === 1 && nets[0] === 'yt';
+  const tipo = document.getElementById('sched-type');
+  [...tipo.options].forEach(o => {
+    o.hidden = o.disabled = soYouTube && o.value !== 'reels';
+    if (o.value === 'reels') o.textContent = soYouTube ? 'Vídeo / Short' : 'Reels';
+  });
+  if (soYouTube) tipo.value = 'reels';
+  document.querySelectorAll('#panel-agendar .so-instagram').forEach(el => el.style.display = nets.includes('ig') ? '' : 'none');
+}
 const redesMarcadasNoFormulario = () => [...document.querySelectorAll('#panel-agendar .net-check.checked')].map(redeDoBotao);
 const redeDoBotao = n => ['ig', 'fb', 'li', 'yt'].find(r => n.classList.contains(r));
 // Só envia os campos do YouTube quando há algo diferente do padrão, ou quando o registro já tinha o campo
@@ -2189,6 +2201,7 @@ function updatePreview() {
   if (!previewActiveNet || !nets.includes(previewActiveNet)) previewActiveNet = nets[0] || 'ig';
   const netLabel = { ig: 'Instagram', fb: 'Facebook', li: 'LinkedIn', yt: 'YouTube' };
   document.getElementById('sched-yt-bloco').style.display = nets.includes('yt') ? '' : 'none';
+  ajustarFormularioAsRedes(nets);
   document.getElementById('preview-net-tabs').innerHTML = nets.map(n =>
     `<button class="preview-net-tab ${n === previewActiveNet ? 'active ' + n : ''}" onclick="setPreviewNet('${n}')">${netLabel[n]}</button>`
   ).join('');
