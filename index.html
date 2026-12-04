@@ -2033,6 +2033,11 @@ function editarCliente(id) {
 
 async function deletarCliente(id, nome) {
   if (!confirm(`Remover o cliente "${nome}"? Os posts vinculados serão mantidos.`)) return;
+  // A chave do YouTube fica numa tabela à parte: apaga antes, para não sobrar acesso de cliente removido
+  if (allClientes.find(c => c.id === id)?.yt_channel_id) {
+    const { error } = await supa.functions.invoke('youtube-oauth', { body: { acao: 'desconectar', clienteId: id } });
+    if (error) { console.error('youtube-oauth:', error); showToast('❌ Não consegui desconectar o YouTube. Tente remover de novo.'); return; }
+  }
   await dbDeletarCliente(id);
   allClientes = allClientes.filter(c => c.id !== id);
   renderClientes();
